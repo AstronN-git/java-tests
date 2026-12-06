@@ -25,6 +25,7 @@ services:
       DB_URL: jdbc:postgresql://db:5432/test_service
       DB_USER: test_service
       DB_PASSWORD: ${DB_PASSWORD:-test_service}
+      JWT_SECRET: ${JWT_SECRET:-}
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:
@@ -43,6 +44,7 @@ services:
       target: frontend
     environment:
       BACKEND_URL: http://backend:8080
+      AUTH_COOKIE_SECURE: "${AUTH_COOKIE_SECURE:-false}"
     ports:
       - "127.0.0.1:3000:3000"
     depends_on:

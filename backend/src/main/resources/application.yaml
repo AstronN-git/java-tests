@@ -7,3 +7,10 @@ spring:
     password: ${DB_PASSWORD:test_service}
     hikari:
       connection-timeout: 2000
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  mvc:
+    problemdetails:
+      enabled: true

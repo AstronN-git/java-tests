@@ -26,4 +26,12 @@ npm run dev
 
 [api/openapi.yaml](api/openapi.yaml) — общий контракт. Gradle запускает OpenAPI Generator при сборке бэкенда и создаёт интерфейсы Spring и модели в `backend/build/generated/openapi`. Задача `:backend:generateFrontendApi` создаёт клиент TypeScript в `frontend/src/generated`. Образ фронтенда получает этот клиент при сборке.
 
-Spring Security пропускает запрос к эндпоинту состояния без токена. Для проверки входящих JWT можно задать `SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI` в окружении Spring. Выпуск токенов, аккаунты и логика тестирования относятся к следующим этапам проекта.
+## Регистрация и вход
+
+- `POST /api/v1/auth/register` принимает `login` и `password`. Успешная регистрация возвращает `201`, занятый логин — `409`.
+- `POST /api/v1/auth/login` принимает те же поля и возвращает `accessToken` и `expiresIn`. JWT действует один час.
+- `GET /api/v1/auth/me` принимает `Authorization: Bearer <accessToken>` и возвращает логин.
+
+Логин учитывает регистр. Flyway создаёт таблицу `app_users`, Hibernate проставляет `createdAt` и `updatedAt`, а пароль хранится как BCrypt-хеш. Next.js хранит токен в cookie с флагом `HttpOnly`.
+
+По умолчанию Spring генерирует ключ JWT при старте. Чтобы вход сохранялся после перезапуска, задай `JWT_SECRET` в окружении или в локальном `.env`. Ключ — Base64 от случайных 32 байт или больше, например результат `openssl rand -base64 32`. При доступе через HTTPS в Compose задай `AUTH_COOKIE_SECURE=true`.
