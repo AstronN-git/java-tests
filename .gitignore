@@ -1,0 +1,12 @@
+.DS_Store
+.idea/
+*.iml
+.gradle/
+**/build/
+**/node_modules/
+/frontend/.next/
+/frontend/next-env.d.ts
+/frontend/src/generated/
+*.tsbuildinfo
+.env
+.env.*

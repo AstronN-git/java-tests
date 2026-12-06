@@ -1,0 +1,9 @@
+spring:
+  application:
+    name: test-service
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/test_service}
+    username: ${DB_USER:test_service}
+    password: ${DB_PASSWORD:test_service}
+    hikari:
+      connection-timeout: 2000

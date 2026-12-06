@@ -1,0 +1,36 @@
+openapi: 3.0.3
+info:
+  title: Test Service API
+  version: 0.1.0
+paths:
+  /api/v1/status:
+    get:
+      tags:
+        - Status
+      operationId: getStatus
+      summary: Check the PostgreSQL connection
+      responses:
+        '200':
+          description: The database is available
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceStatus'
+        '503':
+          description: The database is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceStatus'
+components:
+  schemas:
+    ServiceStatus:
+      type: object
+      required:
+        - database
+      properties:
+        database:
+          type: string
+          enum:
+            - UP
+            - DOWN

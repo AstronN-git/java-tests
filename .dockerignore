@@ -1,0 +1,10 @@
+.git
+.idea
+.gradle
+**/build
+**/node_modules
+frontend/.next
+frontend/next-env.d.ts
+frontend/src/generated
+**/.env
+**/.env.*

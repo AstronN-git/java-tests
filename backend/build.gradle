@@ -1,0 +1,71 @@
+import org.openapitools.generator.gradle.plugin.tasks.GenerateTask
+
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '3.5.16'
+    id 'org.openapi.generator' version '7.28.0'
+}
+
+group = 'ru.hse.testservice'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation platform(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES)
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    implementation 'org.springframework.boot:spring-boot-starter-jdbc'
+    implementation 'org.springframework.boot:spring-boot-starter-oauth2-resource-server'
+    runtimeOnly 'org.postgresql:postgresql'
+}
+
+def apiSpec = rootProject.layout.projectDirectory.file('api/openapi.yaml')
+def generatedSpring = layout.buildDirectory.dir('generated/openapi')
+def generatedFrontend = rootProject.layout.projectDirectory.dir('frontend/src/generated')
+
+openApiGenerate {
+    inputSpec.set(apiSpec)
+    outputDir.set(generatedSpring)
+    generatorName.set('spring')
+    cleanupOutput.set(true)
+    apiPackage.set('ru.hse.testservice.generated.api')
+    modelPackage.set('ru.hse.testservice.generated.model')
+    configOptions.set([
+        useSpringBoot3: 'true',
+        interfaceOnly: 'true',
+        skipDefaultInterface: 'true',
+        includeHttpRequestContext: 'false',
+        generatedConstructorWithRequiredArgs: 'true',
+        useTags: 'true',
+        annotationLibrary: 'none',
+        documentationProvider: 'none',
+        openApiNullable: 'false',
+        hideGenerationTimestamp: 'true',
+    ])
+    globalProperties.set([apis: '', models: ''])
+}
+
+tasks.register('generateFrontendApi', GenerateTask) {
+    inputSpec.set(apiSpec)
+    outputDir.set(generatedFrontend)
+    generatorName.set('typescript-fetch')
+    cleanupOutput.set(true)
+    globalProperties.set([apiDocs: 'false', modelDocs: 'false', apiTests: 'false', modelTests: 'false'])
+}
+
+sourceSets.main.java.srcDir(generatedSpring.map { it.dir('src/main/java') })
+tasks.named('compileJava') {
+    dependsOn tasks.named('openApiGenerate')
+}
+
+tasks.named('bootJar') {
+    archiveFileName.set('test-service.jar')
+}
