@@ -47,11 +47,13 @@ class ManageTestsHttpTest extends TestHttpTestSupport {
 
     @Test
     void authorCanReadQuestionsAndCorrectAnswers() throws Exception {
-        when(tests.findByIdAndAuthorId(TEST_ID, AUTHOR_ID)).thenReturn(Optional.of(existingTest()));
+        TestDefinition test = existingTest();
+        when(tests.findByIdAndAuthorId(TEST_ID, AUTHOR_ID)).thenReturn(Optional.of(test));
 
         mvc.perform(get(TEST_PATH).header(HttpHeaders.AUTHORIZATION, AUTHORIZATION))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.title").value("География"))
+                .andExpect(jsonPath("$.inviteCode").value(test.getInviteCode()))
                 .andExpect(jsonPath("$.questions[0].statement").value("Столица Франции?"))
                 .andExpect(jsonPath("$.questions[0].options[0]").value("Париж"))
                 .andExpect(jsonPath("$.questions[0].correctAnswer").value(1));
@@ -60,6 +62,7 @@ class ManageTestsHttpTest extends TestHttpTestSupport {
     @Test
     void updateReplacesContentAndKeepsTheOriginalIdAndAuthor() throws Exception {
         TestDefinition test = existingTest();
+        String inviteCode = test.getInviteCode();
         when(tests.findForUpdateByIdAndAuthorId(TEST_ID, AUTHOR_ID)).thenReturn(Optional.of(test));
 
         mvc.perform(put(TEST_PATH)
@@ -70,6 +73,7 @@ class ManageTestsHttpTest extends TestHttpTestSupport {
 
         assertEquals(TEST_ID, test.getId());
         assertEquals(AUTHOR_ID, test.getAuthorId());
+        assertEquals(inviteCode, test.getInviteCode());
         assertEquals("Новая география", test.getTitle());
         assertEquals(List.of(new TestDefinition.Question("Столица Италии?", List.of("Венеция", "Рим"), 2)),
                 test.getQuestions());

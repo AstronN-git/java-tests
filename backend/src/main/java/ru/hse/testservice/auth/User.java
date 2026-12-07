@@ -16,7 +16,7 @@ import java.util.UUID;
         name = "app_users",
         uniqueConstraints = @UniqueConstraint(name = User.LOGIN_UNIQUE_CONSTRAINT, columnNames = "login")
 )
-class User extends TimestampedEntity {
+public class User extends TimestampedEntity {
     static final String LOGIN_UNIQUE_CONSTRAINT = "uk_app_users_login";
 
     @Id
@@ -41,7 +41,7 @@ class User extends TimestampedEntity {
         return id;
     }
 
-    String getLogin() {
+    public String getLogin() {
         return login;
     }
 

@@ -1,5 +1,7 @@
 package ru.hse.testservice.tests;
 
+import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,7 +25,17 @@ class TestService {
 
     UUID create(UUID authorId, CreateTestRequest request) {
         String title = requiredText(request.getTitle());
-        return tests.save(new TestDefinition(authorId, title, questions(request))).getId();
+        List<TestDefinition.Question> questions = questions(request);
+        for (int attempt = 1; ; attempt++) {
+            try {
+                return tests.saveAndFlush(new TestDefinition(authorId, title, questions)).getId();
+            } catch (DataIntegrityViolationException exception) {
+                if (attempt == 3 || !(exception.getCause() instanceof ConstraintViolationException violation)
+                        || !TestDefinition.INVITE_CODE_CONSTRAINT.equals(violation.getConstraintName())) {
+                    throw exception;
+                }
+            }
+        }
     }
 
     List<TestSummary> list(UUID authorId) {
@@ -37,7 +49,7 @@ class TestService {
         List<TestQuestion> questions = test.getQuestions().stream()
                 .map(question -> new TestQuestion(question.statement(), question.options(), question.correctAnswer()))
                 .toList();
-        return new TestDetails(test.getId(), test.getTitle(), questions);
+        return new TestDetails(test.getId(), test.getTitle(), questions, test.getInviteCode());
     }
 
     @Transactional

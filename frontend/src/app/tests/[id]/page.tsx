@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { getAuthorTest } from "../../../lib/tests";
+import { getAuthorTest, getTestAttempts } from "../../../lib/tests";
+import { AttemptList } from "./attempt-list";
 import { DeleteTestForm } from "./delete-test-form";
 
 export default async function TestPage({
@@ -9,12 +10,16 @@ export default async function TestPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ updated?: string }>;
 }) {
-  const test = await getAuthorTest((await params).id);
+  const { id } = await params;
+  const [test, attempts] = await Promise.all([getAuthorTest(id), getTestAttempts(id)]);
 
   return (
     <>
       <Link href="/tests" className="text-sm underline">Мои тесты</Link>
       <h1 className="my-4 break-words text-2xl font-semibold">{test.title}</h1>
+      <p className="mb-4 text-sm">
+        Код для прохождения <code className="font-semibold">{test.inviteCode.slice(0, 6)}-{test.inviteCode.slice(6)}</code>
+      </p>
       {(await searchParams).updated === "1" && <p role="status" className="mb-4 text-sm">Изменения сохранены.</p>}
       <ol className="mb-6 list-decimal space-y-4 pl-5">
         {test.questions.map((question, index) => (
@@ -37,6 +42,7 @@ export default async function TestPage({
         </Link>
         <DeleteTestForm id={test.id} />
       </div>
+      <AttemptList attempts={attempts} />
     </>
   );
 }

@@ -209,6 +209,96 @@ paths:
           description: Missing or invalid access token
         '404':
           description: Test not found for the current author
+  /api/v1/test-invites/{code}:
+    parameters:
+      - name: code
+        in: path
+        required: true
+        description: Twelve hexadecimal characters, case-insensitive, with an optional hyphen between the two groups
+        schema:
+          type: string
+    get:
+      tags:
+        - TestTaking
+      operationId: getTestForTaking
+      summary: Read test questions and choices using its invite code
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Test and choices
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TestForTaking'
+        '401':
+          description: Missing or invalid access token
+        '404':
+          description: Test not found
+  /api/v1/test-invites/{code}/attempts:
+    parameters:
+      - name: code
+        in: path
+        required: true
+        description: Twelve hexadecimal characters, case-insensitive, with an optional hyphen between the two groups
+        schema:
+          type: string
+    post:
+      tags:
+        - TestTaking
+      operationId: submitTestAttempt
+      summary: Grade and store a completed test attempt
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitTestAttemptRequest'
+      responses:
+        '201':
+          description: Attempt result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TestAttemptResult'
+        '400':
+          description: Submit one valid choice for each question
+        '401':
+          description: Missing or invalid access token
+        '404':
+          description: Test not found
+        '409':
+          description: The test changed after it was opened
+  /api/v1/tests/{id}/attempts:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags:
+        - TestTaking
+      operationId: listTestAttempts
+      summary: Read completed attempts for the author's test
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Attempts with answer snapshots, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TestAttemptDetails'
+        '401':
+          description: Missing or invalid access token
+        '404':
+          description: Test not found for the current author
 components:
   securitySchemes:
     bearerAuth:
@@ -343,11 +433,118 @@ components:
         - type: object
           required:
             - questions
+            - inviteCode
           properties:
             questions:
               type: array
               items:
                 $ref: '#/components/schemas/TestQuestion'
+            inviteCode:
+              type: string
+              pattern: '^[0-9A-F]{12}$'
+    TestForTaking:
+      type: object
+      required:
+        - title
+        - version
+        - questions
+      properties:
+        title:
+          type: string
+        version:
+          type: integer
+          format: int64
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuestionForTaking'
+    QuestionForTaking:
+      type: object
+      required:
+        - statement
+        - options
+      properties:
+        statement:
+          type: string
+        options:
+          type: array
+          items:
+            type: string
+    SubmitTestAttemptRequest:
+      type: object
+      required:
+        - submissionId
+        - version
+        - answers
+      properties:
+        submissionId:
+          type: string
+          format: uuid
+          description: The same value identifies retries of a single submission
+        version:
+          type: integer
+          format: int64
+          minimum: 0
+        answers:
+          type: array
+          minItems: 1
+          description: One-based choice numbers in the order of the questions
+          items:
+            type: integer
+            format: int32
+            minimum: 1
+    TestAttemptResult:
+      type: object
+      required:
+        - id
+        - correctCount
+        - totalQuestions
+      properties:
+        id:
+          type: string
+          format: uuid
+        correctCount:
+          type: integer
+          format: int32
+        totalQuestions:
+          type: integer
+          format: int32
+    TestAttemptDetails:
+      type: object
+      required:
+        - id
+        - participantLogin
+        - submittedAt
+        - correctCount
+        - answers
+      properties:
+        id:
+          type: string
+          format: uuid
+        participantLogin:
+          type: string
+        submittedAt:
+          type: string
+          format: date-time
+        correctCount:
+          type: integer
+          format: int32
+        answers:
+          type: array
+          items:
+            $ref: '#/components/schemas/TestAttemptAnswer'
+    TestAttemptAnswer:
+      allOf:
+        - $ref: '#/components/schemas/TestQuestion'
+        - type: object
+          required:
+            - selectedAnswer
+          properties:
+            selectedAnswer:
+              type: integer
+              format: int32
+              minimum: 1
+              description: One-based index into options
     ServiceStatus:
       type: object
       required:

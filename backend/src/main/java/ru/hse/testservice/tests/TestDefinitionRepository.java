@@ -1,6 +1,7 @@
 package ru.hse.testservice.tests;
 
 import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
@@ -14,7 +15,15 @@ import java.util.UUID;
 interface TestDefinitionRepository extends JpaRepository<TestDefinition, UUID> {
     List<Summary> findByAuthorIdOrderByCreatedAtDescIdDesc(UUID authorId);
 
+    Optional<TestDefinition> findByInviteCode(String inviteCode);
+
     Optional<TestDefinition> findByIdAndAuthorId(UUID id, UUID authorId);
+
+    @EntityGraph(attributePaths = {"attempts", "attempts.participant"})
+    Optional<TestDefinition> findWithAttemptsByIdAndAuthorId(UUID id, UUID authorId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<TestDefinition> findForSubmissionByInviteCode(String inviteCode);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<TestDefinition> findForUpdateByIdAndAuthorId(UUID id, UUID authorId);
