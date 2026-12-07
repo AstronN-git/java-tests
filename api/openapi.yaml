@@ -104,6 +104,31 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ServiceStatus'
+  /api/v1/tests:
+    post:
+      tags:
+        - Tests
+      operationId: createTest
+      summary: Create a test
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTestRequest'
+      responses:
+        '201':
+          description: The test was created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatedTest'
+        '400':
+          description: Invalid title, questions or correct answer number
+        '401':
+          description: Missing or invalid access token
 components:
   securitySchemes:
     bearerAuth:
@@ -177,6 +202,50 @@ components:
       properties:
         login:
           type: string
+    CreateTestRequest:
+      type: object
+      required:
+        - title
+        - questions
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        questions:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/TestQuestion'
+    TestQuestion:
+      type: object
+      required:
+        - statement
+        - options
+        - correctAnswer
+      properties:
+        statement:
+          type: string
+          minLength: 1
+        options:
+          type: array
+          minItems: 2
+          items:
+            type: string
+            minLength: 1
+        correctAnswer:
+          type: integer
+          format: int32
+          minimum: 1
+          description: One-based index into options
+    CreatedTest:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          type: string
+          format: uuid
     ServiceStatus:
       type: object
       required:

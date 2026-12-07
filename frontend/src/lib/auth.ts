@@ -1,4 +1,5 @@
-import { AuthApi, Configuration } from "../generated";
+import { AuthApi } from "../generated";
+import { apiConfiguration } from "./api";
 
 export const accessCookie = "test_service_access";
 export const refreshCookie = "test_service_refresh";
@@ -19,13 +20,5 @@ export function readAccessToken(store: { get(name: string): { value: string } | 
 }
 
 export function authApi(accessToken?: string) {
-  return new AuthApi(new Configuration({
-    basePath: process.env.BACKEND_URL ?? "http://127.0.0.1:8080",
-    accessToken,
-    fetchApi: (url, init) => fetch(url, {
-      ...init,
-      cache: "no-store",
-      signal: AbortSignal.timeout(5000),
-    }),
-  }));
+  return new AuthApi(apiConfiguration(accessToken));
 }

@@ -1,22 +1,32 @@
 import { cookies } from "next/headers";
+import Link from "next/link";
 import { authApi, readAccessToken } from "../lib/auth";
 import { logout } from "./auth-actions";
 import { AuthForm } from "./auth-form";
 
-export default async function HomePage({ searchParams }: { searchParams: Promise<{ registered?: string }> }) {
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ registered?: string; testCreated?: string }>;
+}) {
   const token = readAccessToken(await cookies());
   const user = token ? await authApi(token).getCurrentUser().catch(() => null) : null;
+  const params = await searchParams;
 
   if (!user) {
-    return <AuthForm mode="login" registered={(await searchParams).registered === "1"} />;
+    return <AuthForm mode="login" registered={params.registered === "1"} />;
   }
 
   return (
     <>
       <p className="mb-4 break-words">Вы вошли как <strong>{user.login}</strong>.</p>
-      <form action={logout}>
-        <button type="submit" className="rounded border border-zinc-400 px-3 py-2">Выйти</button>
-      </form>
+      {params.testCreated === "1" && <p role="status" className="mb-4 text-sm">Тест создан.</p>}
+      <div className="flex items-center gap-3">
+        <Link href="/tests/new" className="rounded bg-zinc-900 px-3 py-2 text-white">Создать тест</Link>
+        <form action={logout}>
+          <button type="submit" className="rounded border border-zinc-400 px-3 py-2">Выйти</button>
+        </form>
+      </div>
     </>
   );
 }

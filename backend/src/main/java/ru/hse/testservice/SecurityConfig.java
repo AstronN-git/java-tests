@@ -16,7 +16,7 @@ import ru.hse.testservice.generated.api.StatusApi;
 import static org.springframework.security.config.Customizer.withDefaults;
 
 @Configuration
-class SecurityConfig {
+public class SecurityConfig {
     @Bean
     SecurityFilterChain apiSecurity(HttpSecurity http) throws Exception {
         return http.csrf(AbstractHttpConfigurer::disable)
