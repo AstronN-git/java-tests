@@ -1,8 +1,31 @@
 package ru.hse.testservice.tests;
 
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 interface TestDefinitionRepository extends JpaRepository<TestDefinition, UUID> {
+    List<Summary> findByAuthorIdOrderByCreatedAtDescIdDesc(UUID authorId);
+
+    Optional<TestDefinition> findByIdAndAuthorId(UUID id, UUID authorId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<TestDefinition> findForUpdateByIdAndAuthorId(UUID id, UUID authorId);
+
+    @Modifying
+    @Query("delete from TestDefinition t where t.id = :id and t.authorId = :authorId")
+    int deleteByIdAndAuthorId(@Param("id") UUID id, @Param("authorId") UUID authorId);
+
+    interface Summary {
+        UUID getId();
+
+        String getTitle();
+    }
 }

@@ -21,8 +21,9 @@ export default async function HomePage({
     <>
       <p className="mb-4 break-words">Вы вошли как <strong>{user.login}</strong>.</p>
       {params.testCreated === "1" && <p role="status" className="mb-4 text-sm">Тест создан.</p>}
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <Link href="/tests/new" className="rounded bg-zinc-900 px-3 py-2 text-white">Создать тест</Link>
+        <Link href="/tests" className="rounded border border-zinc-400 px-3 py-2">Мои тесты</Link>
         <form action={logout}>
           <button type="submit" className="rounded border border-zinc-400 px-3 py-2">Выйти</button>
         </form>

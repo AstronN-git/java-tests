@@ -35,6 +35,10 @@ class TestDefinition extends TimestampedEntity {
 
     TestDefinition(UUID authorId, String title, List<Question> questions) {
         this.authorId = authorId;
+        replaceContent(title, questions);
+    }
+
+    void replaceContent(String title, List<Question> questions) {
         this.title = title;
         this.questions = List.copyOf(questions);
     }

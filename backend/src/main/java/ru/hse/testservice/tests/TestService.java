@@ -2,9 +2,12 @@ package ru.hse.testservice.tests;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import ru.hse.testservice.generated.model.CreateTestRequest;
+import ru.hse.testservice.generated.model.TestDetails;
 import ru.hse.testservice.generated.model.TestQuestion;
+import ru.hse.testservice.generated.model.TestSummary;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -20,10 +23,44 @@ class TestService {
 
     UUID create(UUID authorId, CreateTestRequest request) {
         String title = requiredText(request.getTitle());
-        List<TestDefinition.Question> questions = request.getQuestions().stream()
+        return tests.save(new TestDefinition(authorId, title, questions(request))).getId();
+    }
+
+    List<TestSummary> list(UUID authorId) {
+        return tests.findByAuthorIdOrderByCreatedAtDescIdDesc(authorId).stream()
+                .map(test -> new TestSummary(test.getId(), test.getTitle()))
+                .toList();
+    }
+
+    TestDetails get(UUID authorId, UUID id) {
+        TestDefinition test = tests.findByIdAndAuthorId(id, authorId).orElseThrow(TestService::notFound);
+        List<TestQuestion> questions = test.getQuestions().stream()
+                .map(question -> new TestQuestion(question.statement(), question.options(), question.correctAnswer()))
+                .toList();
+        return new TestDetails(test.getId(), test.getTitle(), questions);
+    }
+
+    @Transactional
+    public void update(UUID authorId, UUID id, CreateTestRequest request) {
+        TestDefinition test = tests.findForUpdateByIdAndAuthorId(id, authorId).orElseThrow(TestService::notFound);
+        test.replaceContent(requiredText(request.getTitle()), questions(request));
+    }
+
+    @Transactional
+    public void delete(UUID authorId, UUID id) {
+        if (tests.deleteByIdAndAuthorId(id, authorId) == 0) {
+            throw notFound();
+        }
+    }
+
+    private static ResponseStatusException notFound() {
+        return new ResponseStatusException(HttpStatus.NOT_FOUND, "Test not found");
+    }
+
+    private static List<TestDefinition.Question> questions(CreateTestRequest request) {
+        return request.getQuestions().stream()
                 .map(TestService::question)
                 .toList();
-        return tests.save(new TestDefinition(authorId, title, questions)).getId();
     }
 
     private static TestDefinition.Question question(TestQuestion question) {

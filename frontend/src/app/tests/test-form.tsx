@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useActionState, useRef, useState } from "react";
-import { createTest, type TestFormState } from "./actions";
+import type { TestDetails } from "../../generated";
+import { createTest, updateTest, type TestFormState } from "./actions";
 
 type Option = { id: number; text: string };
 type Question = { id: number; statement: string; options: Option[]; correctId: number | null };
@@ -10,13 +11,26 @@ type Question = { id: number; statement: string; options: Option[]; correctId: n
 const initialState: TestFormState = {};
 const inputClass = "block w-full rounded border border-zinc-400 px-3 py-2";
 
-export function TestForm() {
-  const [state, action, pending] = useActionState(createTest, initialState);
-  const [title, setTitle] = useState("");
-  const [questions, setQuestions] = useState<Question[]>([
-    { id: 0, statement: "", options: [{ id: 1, text: "" }, { id: 2, text: "" }], correctId: null },
-  ]);
-  const nextId = useRef(3);
+function initialQuestions(test?: TestDetails): Question[] {
+  let nextId = 0;
+  const questions = test?.questions ?? [{ statement: "", options: ["", ""], correctAnswer: 0 }];
+  return questions.map((question) => {
+    const id = nextId++;
+    const options = question.options.map((text) => ({ id: nextId++, text }));
+    return {
+      id,
+      statement: question.statement,
+      options,
+      correctId: options[question.correctAnswer - 1]?.id ?? null,
+    };
+  });
+}
+
+export function TestForm({ test }: { test?: TestDetails }) {
+  const [state, action, pending] = useActionState(test ? updateTest.bind(null, test.id) : createTest, initialState);
+  const [title, setTitle] = useState(test?.title ?? "");
+  const [questions, setQuestions] = useState(() => initialQuestions(test));
+  const nextId = useRef(questions.reduce((count, question) => count + question.options.length + 1, 0));
 
   function addQuestion() {
     const id = nextId.current++;
@@ -43,7 +57,7 @@ export function TestForm() {
 
   return (
     <>
-      <h1 className="mb-5 text-2xl font-semibold">Создать тест</h1>
+      <h1 className="mb-5 text-2xl font-semibold">{test ? "Редактировать тест" : "Создать тест"}</h1>
       <form action={action} className="space-y-5">
         <label className="block text-sm">
           Название
@@ -109,7 +123,7 @@ export function TestForm() {
         <div className="flex items-center gap-3">
           <button type="submit" disabled={pending}
             className="rounded bg-zinc-900 px-3 py-2 text-white disabled:opacity-60">Сохранить</button>
-          <Link href="/" className="text-sm underline">Отмена</Link>
+          <Link href={test ? `/tests/${test.id}` : "/"} className="text-sm underline">Отмена</Link>
         </div>
       </form>
     </>
