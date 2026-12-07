@@ -10,6 +10,8 @@ import ru.hse.testservice.generated.api.AuthApi;
 import ru.hse.testservice.generated.model.AccessToken;
 import ru.hse.testservice.generated.model.Credentials;
 import ru.hse.testservice.generated.model.CurrentUser;
+import ru.hse.testservice.generated.model.LoginResponse;
+import ru.hse.testservice.generated.model.RefreshRequest;
 
 @RestController
 class AuthController implements AuthApi {
@@ -26,8 +28,14 @@ class AuthController implements AuthApi {
     }
 
     @Override
-    public ResponseEntity<AccessToken> login(Credentials credentials) {
+    public ResponseEntity<LoginResponse> login(Credentials credentials) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(auth.login(credentials));
+    }
+
+    @Override
+    public ResponseEntity<AccessToken> refresh(RefreshRequest refreshRequest) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(auth.refresh(refreshRequest.getRefreshToken()));
     }
 
     @Override

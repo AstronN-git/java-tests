@@ -24,7 +24,8 @@ class SecurityConfig {
                 .authorizeHttpRequests(requests -> requests
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.GET, StatusApi.PATH_GET_STATUS).permitAll()
-                        .requestMatchers(HttpMethod.POST, AuthApi.PATH_REGISTER, AuthApi.PATH_LOGIN).permitAll()
+                        .requestMatchers(HttpMethod.POST,
+                                AuthApi.PATH_REGISTER, AuthApi.PATH_LOGIN, AuthApi.PATH_REFRESH).permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(resourceServer -> resourceServer.jwt(withDefaults()))
                 .build();

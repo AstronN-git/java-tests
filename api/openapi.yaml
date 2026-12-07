@@ -36,15 +36,38 @@ paths:
               $ref: '#/components/schemas/Credentials'
       responses:
         '200':
-          description: Access token issued
+          description: Session started
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '400':
+          description: Invalid login or password format
+        '401':
+          description: Incorrect login or password
+  /api/v1/auth/refresh:
+    post:
+      tags:
+        - Auth
+      operationId: refresh
+      summary: Issue a new access token for an existing session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+      responses:
+        '200':
+          description: New access token
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccessToken'
         '400':
-          description: Invalid login or password format
+          description: Invalid refresh token format
         '401':
-          description: Incorrect login or password
+          description: Invalid or expired refresh token
   /api/v1/auth/me:
     get:
       tags:
@@ -120,6 +143,33 @@ components:
           type: integer
           format: int32
           description: Token lifetime in seconds
+    LoginResponse:
+      allOf:
+        - $ref: '#/components/schemas/AccessToken'
+        - type: object
+          required:
+            - refreshToken
+            - refreshExpiresIn
+          properties:
+            refreshToken:
+              type: string
+              format: password
+              description: Signed refresh JWT
+            refreshExpiresIn:
+              type: integer
+              format: int32
+              description: Session lifetime in seconds
+    RefreshRequest:
+      type: object
+      required:
+        - refreshToken
+      properties:
+        refreshToken:
+          type: string
+          format: password
+          writeOnly: true
+          minLength: 1
+          maxLength: 4096
     CurrentUser:
       type: object
       required:

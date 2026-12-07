@@ -3,7 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { ResponseError, type Credentials } from "../generated";
-import { authApi, sessionCookie } from "../lib/auth";
+import { accessCookie, authApi, authCookieOptions, legacySessionCookie, refreshCookie } from "../lib/auth";
 
 export type AuthFormState = { error?: string };
 
@@ -21,13 +21,10 @@ export async function login(_: AuthFormState, data: FormData): Promise<AuthFormS
 
   try {
     const token = await authApi().login({ credentials });
-    (await cookies()).set(sessionCookie, token.accessToken, {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: process.env.AUTH_COOKIE_SECURE !== "false" && process.env.NODE_ENV === "production",
-      path: "/",
-      maxAge: token.expiresIn,
-    });
+    const store = await cookies();
+    store.set(accessCookie, token.accessToken, authCookieOptions(token.expiresIn));
+    store.set(refreshCookie, token.refreshToken, authCookieOptions(token.refreshExpiresIn));
+    store.delete(legacySessionCookie);
   } catch (error) {
     if (error instanceof ResponseError && [400, 401].includes(error.response.status)) {
       return { error: "Неверный логин или пароль." };
@@ -60,6 +57,9 @@ export async function register(_: AuthFormState, data: FormData): Promise<AuthFo
 }
 
 export async function logout() {
-  (await cookies()).delete(sessionCookie);
+  const store = await cookies();
+  store.delete(accessCookie);
+  store.delete(refreshCookie);
+  store.delete(legacySessionCookie);
   redirect("/");
 }

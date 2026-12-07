@@ -11,8 +11,11 @@ import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 
+import javax.crypto.Mac;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
+import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
 import java.util.Base64;
 
@@ -37,15 +40,35 @@ class JwtConfig {
 
     @Bean
     JwtEncoder jwtEncoder(SecretKey jwtSigningKey) {
-        return new NimbusJwtEncoder(new ImmutableSecret<>(jwtSigningKey));
+        return encoderFor(jwtSigningKey);
     }
 
     @Bean
     JwtDecoder jwtDecoder(SecretKey jwtSigningKey) {
-        NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(jwtSigningKey)
+        return decoderFor(jwtSigningKey);
+    }
+
+    @Bean
+    RefreshTokenCodec refreshTokenCodec(SecretKey jwtSigningKey) throws GeneralSecurityException {
+        Mac mac = Mac.getInstance("HmacSHA256");
+        mac.init(jwtSigningKey);
+        byte[] key = mac.doFinal("test-service:refresh-token:v1".getBytes(StandardCharsets.UTF_8));
+        SecretKey refreshKey = new SecretKeySpec(key, "HmacSHA256");
+        return new RefreshTokenCodec(encoderFor(refreshKey), decoderFor(refreshKey));
+    }
+
+    private static JwtEncoder encoderFor(SecretKey key) {
+        return new NimbusJwtEncoder(new ImmutableSecret<>(key));
+    }
+
+    private static JwtDecoder decoderFor(SecretKey key) {
+        NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(key)
                 .macAlgorithm(MacAlgorithm.HS256)
                 .build();
         decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(ISSUER));
         return decoder;
+    }
+
+    record RefreshTokenCodec(JwtEncoder encoder, JwtDecoder decoder) {
     }
 }
