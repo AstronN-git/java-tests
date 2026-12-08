@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { ResponseError, type Credentials } from "../generated";
 import { accessCookie, authApi, authCookieOptions, legacySessionCookie, refreshCookie } from "../lib/auth";
+import { normalizeInviteCode, takingPath } from "../lib/invite";
 
 export type AuthFormState = { error?: string };
 
@@ -32,7 +33,8 @@ export async function login(_: AuthFormState, data: FormData): Promise<AuthFormS
     return { error: "Не удалось войти. Попробуйте ещё раз." };
   }
 
-  redirect("/");
+  const invite = normalizeInviteCode(data.get("invite"));
+  redirect(invite ? takingPath(invite) : "/");
 }
 
 export async function register(_: AuthFormState, data: FormData): Promise<AuthFormState> {
@@ -53,7 +55,8 @@ export async function register(_: AuthFormState, data: FormData): Promise<AuthFo
     return { error: "Не удалось зарегистрироваться. Попробуйте ещё раз." };
   }
 
-  redirect("/?registered=1");
+  const invite = normalizeInviteCode(data.get("invite"));
+  redirect(invite ? `/?registered=1&invite=${invite}` : "/?registered=1");
 }
 
 export async function logout() {

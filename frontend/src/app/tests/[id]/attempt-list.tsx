@@ -1,5 +1,9 @@
 import type { TestAttemptDetails } from "../../../generated";
 
+const attemptTime = new Intl.DateTimeFormat("ru-RU", {
+  dateStyle: "short", timeStyle: "medium", timeZone: "UTC",
+});
+
 export function AttemptList({ attempts }: { attempts: TestAttemptDetails[] }) {
   return (
     <section className="mt-6">
@@ -13,6 +17,9 @@ export function AttemptList({ attempts }: { attempts: TestAttemptDetails[] }) {
               <details className="text-sm">
                 <summary className="cursor-pointer break-words">
                   <strong>{attempt.participantLogin}</strong> — {attempt.correctCount} из {attempt.answers.length}
+                  <time className="ml-2 text-zinc-600" dateTime={attempt.submittedAt.toISOString()}>
+                    {attemptTime.format(attempt.submittedAt)} UTC
+                  </time>
                 </summary>
                 <ol className="mt-2 list-decimal space-y-2 pl-5">
                   {attempt.answers.map((answer, index) => (

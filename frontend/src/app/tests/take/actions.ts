@@ -1,14 +1,14 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { normalizeInviteCode, takingPath } from "../../../lib/invite";
 
 export type InviteFormState = { error?: string };
 
 export async function joinTest(_: InviteFormState, data: FormData): Promise<InviteFormState> {
-  const value = data.get("code");
-  const code = typeof value === "string" ? value.trim().toUpperCase() : "";
-  if (!/^[0-9A-F]{6}-?[0-9A-F]{6}$/.test(code)) {
+  const code = normalizeInviteCode(data.get("code"));
+  if (!code) {
     return { error: "Введите код из 12 знаков. Подойдут цифры и буквы A–F." };
   }
-  redirect(`/tests/take/${code.replace("-", "")}`);
+  redirect(takingPath(code));
 }

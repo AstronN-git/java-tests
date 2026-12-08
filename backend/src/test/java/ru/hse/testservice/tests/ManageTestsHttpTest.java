@@ -10,12 +10,14 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -102,6 +104,34 @@ class ManageTestsHttpTest extends TestHttpTestSupport {
                 .andExpect(status().isNoContent());
 
         verify(tests).deleteByIdAndAuthorId(TEST_ID, AUTHOR_ID);
+    }
+
+    @Test
+    void authorCanCloseTheirTestMoreThanOnce() throws Exception {
+        TestDefinition test = existingTest();
+        when(tests.findForUpdateByIdAndAuthorId(TEST_ID, AUTHOR_ID)).thenReturn(Optional.of(test));
+        when(tests.findByIdAndAuthorId(TEST_ID, AUTHOR_ID)).thenReturn(Optional.of(test));
+
+        mvc.perform(post(TEST_PATH + "/close").header(HttpHeaders.AUTHORIZATION, AUTHORIZATION))
+                .andExpect(status().isNoContent());
+        mvc.perform(post(TEST_PATH + "/close").header(HttpHeaders.AUTHORIZATION, AUTHORIZATION))
+                .andExpect(status().isNoContent());
+        mvc.perform(get(TEST_PATH).header(HttpHeaders.AUTHORIZATION, AUTHORIZATION))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.closed").value(true));
+
+        assertTrue(test.isClosed());
+    }
+
+    @Test
+    void anotherAuthorCannotCloseTheTest() throws Exception {
+        UUID anotherAuthor = UUID.fromString("79741bae-a6bb-45d0-b74c-848a0d8bd231");
+        authenticate("other-access-token", anotherAuthor);
+
+        mvc.perform(post(TEST_PATH + "/close").header(HttpHeaders.AUTHORIZATION, "Bearer other-access-token"))
+                .andExpect(status().isNotFound());
+
+        verify(tests).findForUpdateByIdAndAuthorId(TEST_ID, anotherAuthor);
     }
 
     @Test

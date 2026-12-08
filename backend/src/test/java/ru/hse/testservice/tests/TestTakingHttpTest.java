@@ -125,8 +125,9 @@ class TestTakingHttpTest {
     }
 
     @Test
-    void retryReturnsTheExistingResultEvenIfTheTestHasChanged() throws Exception {
+    void retryReturnsTheExistingResultAfterTheTestIsClosed() throws Exception {
         TestAttempt existing = savedAttempt();
+        test.close();
         when(tests.findForSubmissionByInviteCode(INVITE_CODE)).thenReturn(Optional.of(test));
         when(attempts.findByTestIdAndParticipantIdAndSubmissionId(TEST_ID, PARTICIPANT_ID, SUBMISSION_ID))
                 .thenReturn(Optional.of(existing));
@@ -134,6 +135,18 @@ class TestTakingHttpTest {
         submit(3, "[2,2]").andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(ATTEMPT_ID.toString()))
                 .andExpect(jsonPath("$.correctCount").value(1));
+        verify(attempts, never()).save(any());
+    }
+
+    @Test
+    void cannotOpenAClosedTestOrSubmitNewAnswers() throws Exception {
+        test.close();
+        when(tests.findByInviteCode(INVITE_CODE)).thenReturn(Optional.of(test));
+        when(tests.findForSubmissionByInviteCode(INVITE_CODE)).thenReturn(Optional.of(test));
+
+        mvc.perform(get(INVITE_PATH).header(HttpHeaders.AUTHORIZATION, "Bearer " + PARTICIPANT_TOKEN))
+                .andExpect(status().isGone());
+        submit(4, "[2,2]").andExpect(status().isGone());
         verify(attempts, never()).save(any());
     }
 

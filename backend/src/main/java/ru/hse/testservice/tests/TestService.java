@@ -49,13 +49,18 @@ class TestService {
         List<TestQuestion> questions = test.getQuestions().stream()
                 .map(question -> new TestQuestion(question.statement(), question.options(), question.correctAnswer()))
                 .toList();
-        return new TestDetails(test.getId(), test.getTitle(), questions, test.getInviteCode());
+        return new TestDetails(test.getId(), test.getTitle(), questions, test.getInviteCode(), test.isClosed());
     }
 
     @Transactional
     public void update(UUID authorId, UUID id, CreateTestRequest request) {
         TestDefinition test = tests.findForUpdateByIdAndAuthorId(id, authorId).orElseThrow(TestService::notFound);
         test.replaceContent(requiredText(request.getTitle()), questions(request));
+    }
+
+    @Transactional
+    public void close(UUID authorId, UUID id) {
+        tests.findForUpdateByIdAndAuthorId(id, authorId).orElseThrow(TestService::notFound).close();
     }
 
     @Transactional

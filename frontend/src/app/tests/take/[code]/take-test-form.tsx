@@ -42,7 +42,7 @@ export function TakeTestForm({ code, test, submissionId }: {
             </fieldset>
           ))}
           {state.error && <p role="alert" className="text-sm text-red-700">{state.error}</p>}
-          <button type="submit" disabled={pending}
+          <button type="submit" disabled={pending || state.closed}
             className="rounded bg-zinc-900 px-3 py-2 text-white disabled:opacity-60">Отправить ответы</button>
         </form>
       )}

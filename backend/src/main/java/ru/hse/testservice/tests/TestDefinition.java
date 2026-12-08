@@ -40,6 +40,9 @@ class TestDefinition extends TimestampedEntity {
     @Column(name = "invite_code", nullable = false, updatable = false, length = 12)
     private String inviteCode;
 
+    @Column(nullable = false)
+    private boolean closed;
+
     @Version
     @Column(nullable = false)
     private long version;
@@ -66,6 +69,14 @@ class TestDefinition extends TimestampedEntity {
     void replaceContent(String title, List<Question> questions) {
         this.title = title;
         this.questions = List.copyOf(questions);
+    }
+
+    void close() {
+        closed = true;
+    }
+
+    boolean isClosed() {
+        return closed;
     }
 
     UUID getId() {

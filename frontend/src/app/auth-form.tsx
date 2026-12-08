@@ -7,16 +7,21 @@ import { login, register, type AuthFormState } from "./auth-actions";
 const initialState: AuthFormState = {};
 const inputClass = "block w-full rounded border border-zinc-400 px-3 py-2";
 
-export function AuthForm({ mode, registered = false }: { mode: "login" | "register"; registered?: boolean }) {
+export function AuthForm({ mode, registered = false, invite }: {
+  mode: "login" | "register"; registered?: boolean; invite?: string;
+}) {
   const isRegister = mode === "register";
   const [state, action, pending] = useActionState(isRegister ? register : login, initialState);
   const [username, setUsername] = useState("");
+  const switchPath = isRegister ? "/" : "/register";
 
   return (
     <>
       <h1 className="mb-5 text-2xl font-semibold">{isRegister ? "Регистрация" : "Вход"}</h1>
       {registered && !state.error && <p className="mb-4 text-sm">Аккаунт создан. Теперь можно войти.</p>}
+      {invite && !registered && !isRegister && <p className="mb-4 text-sm">Войдите, чтобы открыть тест.</p>}
       <form action={action} className="space-y-4">
+        {invite && <input type="hidden" name="invite" value={invite} />}
         <div>
           <label htmlFor="login" className="mb-1 block text-sm">Логин</label>
           <input id="login" name="login" autoComplete="username" autoCapitalize="none" spellCheck={false}
@@ -35,7 +40,8 @@ export function AuthForm({ mode, registered = false }: { mode: "login" | "regist
           {isRegister ? "Зарегистрироваться" : "Войти"}
         </button>
       </form>
-      <Link href={isRegister ? "/" : "/register"} className="mt-4 inline-block text-sm underline">
+      <Link href={invite ? `${switchPath}?invite=${invite}` : switchPath}
+        className="mt-4 inline-block text-sm underline">
         {isRegister ? "Уже есть аккаунт" : "Создать аккаунт"}
       </Link>
     </>

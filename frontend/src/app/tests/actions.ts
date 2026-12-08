@@ -64,21 +64,35 @@ export async function updateTest(id: string, _: TestFormState, data: FormData): 
 }
 
 export async function deleteTest(id: string, _: TestFormState): Promise<TestFormState> {
+  return changeTestStatus(id, "delete");
+}
+
+export async function closeTest(id: string, _: TestFormState): Promise<TestFormState> {
+  return changeTestStatus(id, "close");
+}
+
+async function changeTestStatus(id: string, operation: "close" | "delete"): Promise<TestFormState> {
+  const deleting = operation === "delete";
+  const verb = deleting ? "удалить" : "закрыть";
   const api = await authorTestsApi();
-  if (!api) return { error: "Войдите снова, чтобы удалить тест." };
+  if (!api) return { error: `Войдите снова, чтобы ${verb} тест.` };
 
   try {
-    await api.deleteTest({ id });
+    if (deleting) {
+      await api.deleteTest({ id });
+    } else {
+      await api.closeTest({ id });
+    }
   } catch (error) {
     if (error instanceof ResponseError) {
-      if (error.response.status === 401) return { error: "Войдите снова, чтобы удалить тест." };
+      if (error.response.status === 401) return { error: `Войдите снова, чтобы ${verb} тест.` };
       if (error.response.status === 404) return { error: "Тест больше недоступен." };
     }
-    return { error: "Не удалось удалить тест. Попробуйте ещё раз." };
+    return { error: `Не удалось ${verb} тест. Попробуйте ещё раз.` };
   }
 
   revalidatePath("/tests");
   revalidatePath(`/tests/${id}`);
   revalidatePath(`/tests/${id}/edit`);
-  redirect("/tests?deleted=1");
+  redirect(deleting ? "/tests?deleted=1" : `/tests/${id}`);
 }

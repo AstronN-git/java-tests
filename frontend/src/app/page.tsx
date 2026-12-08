@@ -1,21 +1,25 @@
 import { cookies } from "next/headers";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { authApi, readAccessToken } from "../lib/auth";
+import { normalizeInviteCode, takingPath } from "../lib/invite";
 import { logout } from "./auth-actions";
 import { AuthForm } from "./auth-form";
 
 export default async function HomePage({
   searchParams,
 }: {
-  searchParams: Promise<{ registered?: string; testCreated?: string }>;
+  searchParams: Promise<{ registered?: string; testCreated?: string; invite?: string }>;
 }) {
   const token = readAccessToken(await cookies());
   const user = token ? await authApi(token).getCurrentUser().catch(() => null) : null;
   const params = await searchParams;
+  const invite = normalizeInviteCode(params.invite);
 
   if (!user) {
-    return <AuthForm mode="login" registered={params.registered === "1"} />;
+    return <AuthForm mode="login" registered={params.registered === "1"} invite={invite} />;
   }
+  if (invite) redirect(takingPath(invite));
 
   return (
     <>

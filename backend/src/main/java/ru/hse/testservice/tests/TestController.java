@@ -44,6 +44,12 @@ class TestController implements TestsApi {
     }
 
     @Override
+    public ResponseEntity<Void> closeTest(UUID id) {
+        tests.close(currentAuthor(), id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @Override
     public ResponseEntity<Void> deleteTest(UUID id) {
         tests.delete(currentAuthor(), id);
         return ResponseEntity.noContent().build();

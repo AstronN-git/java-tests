@@ -3,7 +3,7 @@
 import { ResponseError, type TestAttemptResult } from "../../../../generated";
 import { testTakingApi } from "../../../../lib/tests";
 
-export type TakeTestState = { error?: string; result?: TestAttemptResult };
+export type TakeTestState = { error?: string; result?: TestAttemptResult; closed?: boolean };
 
 export async function submitAttempt(
   code: string,
@@ -30,6 +30,8 @@ export async function submitAttempt(
           return { error: "Тест больше недоступен." };
         case 409:
           return { error: "Автор изменил тест. Откройте его заново." };
+        case 410:
+          return { error: "Автор закрыл тест. Приём ответов завершён.", closed: true };
       }
     }
     return { error: "Не удалось отправить ответы. Попробуйте ещё раз." };

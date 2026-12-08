@@ -36,6 +36,7 @@ class TestTakingService {
 
     TestForTaking openTest(String code) {
         TestDefinition test = tests.findByInviteCode(normalizeCode(code)).orElseThrow(TestTakingService::notFound);
+        requireOpen(test);
         List<QuestionForTaking> questions = test.getQuestions().stream()
                 .map(question -> new QuestionForTaking(question.statement(), question.options()))
                 .toList();
@@ -52,6 +53,7 @@ class TestTakingService {
             return result(existing.get());
         }
 
+        requireOpen(test);
         if (test.getVersion() != request.getVersion()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Test changed after it was opened");
         }
@@ -102,6 +104,12 @@ class TestTakingService {
 
     private static ResponseStatusException notFound() {
         return new ResponseStatusException(HttpStatus.NOT_FOUND, "Test not found");
+    }
+
+    private static void requireOpen(TestDefinition test) {
+        if (test.isClosed()) {
+            throw new ResponseStatusException(HttpStatus.GONE, "Test is closed");
+        }
     }
 
     private static String normalizeCode(String code) {

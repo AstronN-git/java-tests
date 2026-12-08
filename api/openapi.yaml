@@ -209,6 +209,28 @@ paths:
           description: Missing or invalid access token
         '404':
           description: Test not found for the current author
+  /api/v1/tests/{id}/close:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      tags:
+        - Tests
+      operationId: closeTest
+      summary: Close the author's test to new attempts
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: The test is closed
+        '401':
+          description: Missing or invalid access token
+        '404':
+          description: Test not found for the current author
   /api/v1/test-invites/{code}:
     parameters:
       - name: code
@@ -235,6 +257,8 @@ paths:
           description: Missing or invalid access token
         '404':
           description: Test not found
+        '410':
+          description: The test is closed
   /api/v1/test-invites/{code}/attempts:
     parameters:
       - name: code
@@ -271,6 +295,8 @@ paths:
           description: Test not found
         '409':
           description: The test changed after it was opened
+        '410':
+          description: The test is closed
   /api/v1/tests/{id}/attempts:
     parameters:
       - name: id
@@ -434,6 +460,7 @@ components:
           required:
             - questions
             - inviteCode
+            - closed
           properties:
             questions:
               type: array
@@ -442,6 +469,8 @@ components:
             inviteCode:
               type: string
               pattern: '^[0-9A-F]{12}$'
+            closed:
+              type: boolean
     TestForTaking:
       type: object
       required:
