@@ -14,3 +14,12 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  ai:
+    mcp:
+      server:
+        name: test-service
+        protocol: STATELESS
+        capabilities:
+          resource: false
+          prompt: false
+          completion: false
